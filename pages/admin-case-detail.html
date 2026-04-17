@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Case Detail — JudicialFlow Admin</title>
+  <link rel="stylesheet" href="../css/base.css">
+  <style>
+    .tab-panels { background:white; border:1px solid var(--mist); border-top:none; }
+    .fines-total {
+      text-align:right; margin-top:1rem; padding-top:1rem;
+      border-top:2px solid var(--ink);
+    }
+    .fines-total .label { font-size:0.62rem; letter-spacing:0.12em; text-transform:uppercase; color:var(--steel); }
+    .fines-total .amount {
+      font-family:'Cormorant Garamond',serif; font-size:2rem;
+      font-weight:700; color:var(--crimson);
+    }
+  </style>
+</head>
+<body>
+<div class="topbar">
+  <a href="admin-dashboard.html" class="topbar-brand">
+    <span class="brand-emblem">⚖</span>
+    <span class="brand-name">JudicialFlow</span>
+  </a>
+  <div class="topbar-right">
+    <span class="mode-badge">Admin</span>
+    <div class="topbar-user" id="topbarUser"></div>
+  </div>
+</div>
+
+<div class="app-layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="main-content">
+    <div class="page-body" id="pageBody">Loading…</div>
+  </main>
+</div>
+
+<script src="../js/data.js"></script>
+<script src="../js/ui.js"></script>
+<script>
+requireAuth('admin');
+
+const params = new URLSearchParams(location.search);
+const caseId = params.get('id');
+const activeTab = params.get('tab') || 'overview';
+
+function refreshPage() {
+  renderDetail(DB.getCase(caseId), activeTab);
+}
+
+function switchTab(tab) {
+  window.location.href = `admin-case-detail.html?id=${caseId}&tab=${tab}`;
+}
+
+function renderDetail(c, tab) {
+  if (!c) {
+    document.getElementById('pageBody').innerHTML = `
+      <a href="admin-cases.html" class="back-link">← Back to Cases</a>
+      <div class="empty-state"><div class="empty-icon">⚠️</div>Case not found.</div>`;
+    return;
+  }
+
+  const charges  = c.charges  || [];
+  const hearings = c.hearings || [];
+  const totalFine = charges.reduce((s,ch) => s + Number(ch.fine||0), 0);
+  const verd = c.verdict;
+  const tabs = [
+    { id:'overview',  label:'Overview' },
+    { id:'charges',   label:`Charges (${charges.length})` },
+    { id:'hearings',  label:`Hearings (${hearings.length})` },
+    { id:'verdict',   label:'Verdict & Sentence' }
+  ];
+
+  /* ─ tab contents ─ */
+  const panels = {
+
+    overview: `
+      <div class="info-grid">
+        <div class="info-item"><span class="info-label">Case Number</span><div class="info-val">${c.caseNo}</div></div>
+        <div class="info-item"><span class="info-label">Case Type</span><div class="info-val">${c.caseType}</div></div>
+        <div class="info-item"><span class="info-label">Filing Date</span><div class="info-val">${fmtDate(c.filingDate)}</div></div>
+        <div class="info-item"><span class="info-label">Next Hearing</span><div class="info-val">${c.nextHearing ? fmtDate(c.nextHearing) : '—'}</div></div>
+        <div class="info-item"><span class="info-label">Presiding Judge</span><div class="info-val">${c.judge||'—'}</div></div>
+        <div class="info-item"><span class="info-label">Court</span><div class="info-val">${c.court||'—'}</div></div>
+        <div class="info-item"><span class="info-label">Prosecution Counsel</span><div class="info-val">${c.prosecution||'—'}</div></div>
+        <div class="info-item"><span class="info-label">Defense Counsel</span><div class="info-val">${c.defense||'—'}</div></div>
+        <div class="info-item"><span class="info-label">Defendant ID / NIC</span><div class="info-val">${c.defId||'—'}</div></div>
+        <div class="info-item"><span class="info-label">Current Status</span><div class="info-val">${badge(c.status)}</div></div>
+      </div>
+      <div class="section-title">Case Summary</div>
+      <p style="font-size:0.82rem;line-height:1.9;color:var(--slate);padding:1.2rem;background:var(--cream);border-left:3px solid var(--gold)">
+        ${c.summary || 'No summary available.'}
+      </p>`,
+
+    charges: `
+      <div class="flex-between" style="margin-bottom:1.2rem">
+        <span style="font-size:0.68rem;color:var(--steel)">${charges.length} charge(s) on record</span>
+        <button class="btn btn-primary" onclick="openAddCharge('${c.id}')">＋ Add Charge</button>
+      </div>
+      <div class="charges-list">
+        ${charges.length ? charges.map(ch => `
+          <div class="charge-item">
+            <div>
+              <div class="charge-name">${ch.desc}</div>
+              <div class="charge-meta"><span class="tag">${ch.cat}</span>${ch.notes ? ' — ' + ch.notes : ''}</div>
+            </div>
+            <div class="flex-row gap-2">
+              <div class="charge-fine">${ch.fine ? 'PKR ' + fmtMoney(Number(ch.fine)) : 'No Fine'}</div>
+              <button class="btn btn-danger btn-sm" onclick="delCharge('${c.id}','${ch.id}')">✕</button>
+            </div>
+          </div>`).join('') : '<div class="empty-state"><div class="empty-icon">💰</div>No charges recorded</div>'}
+      </div>
+      ${charges.length ? `<div class="fines-total"><div class="label">Total Fines</div><div class="amount">PKR ${fmtMoney(totalFine)}</div></div>` : ''}`,
+
+    hearings: `
+      <div class="flex-between" style="margin-bottom:1.2rem">
+        <span style="font-size:0.68rem;color:var(--steel)">${hearings.length} hearing(s) on record</span>
+        <button class="btn btn-primary" onclick="openAddHearing('${c.id}')">＋ Add Hearing</button>
+      </div>
+      <div class="timeline">
+        ${hearings.length ? [...hearings].reverse().map(h => `
+          <div class="tl-item">
+            <div class="tl-dot ${h.outcome === 'Completed' ? 'completed' : ''}"></div>
+            <div class="tl-content">
+              <h4>${h.type}</h4>
+              <div class="tl-date">${fmtDate(h.date)}</div>
+              <p>${h.notes || 'No notes recorded.'}</p>
+              <p style="margin-top:0.4rem">
+                <span class="tag">${h.outcome}</span>
+                ${h.next ? ' · Next: ' + fmtDate(h.next) : ''}
+              </p>
+            </div>
+          </div>`).join('') : '<div class="empty-state"><div class="empty-icon">🏛️</div>No hearings recorded</div>'}
+      </div>`,
+
+    verdict: verd ? `
+      <div class="verdict-box ${verd.verdict.toLowerCase()}">
+        <div class="verdict-label-small">Verdict</div>
+        <div class="verdict-big ${verd.verdict.toLowerCase()}">${verd.verdict.toUpperCase()}</div>
+        <div class="sentence-detail">
+          <strong>Date:</strong> ${fmtDate(verd.date)}<br>
+          <strong>Sentence:</strong> ${verd.sentence}<br>
+          ${verd.prison > 0 ? `<strong>Imprisonment:</strong> ${verd.prison} year(s)<br>` : ''}
+          ${verd.probation > 0 ? `<strong>Probation:</strong> ${verd.probation} month(s)<br>` : ''}
+          ${verd.remarks ? `<strong>Judge's Remarks:</strong> ${verd.remarks}` : ''}
+        </div>
+      </div>
+      <button class="btn btn-outline" onclick="openVerdictModal('${c.id}')">✏ Edit Verdict</button>
+    ` : `
+      <div class="empty-state">
+        <div class="empty-icon">⚖️</div>
+        No verdict has been recorded for this case.<br>
+        <button class="btn btn-primary mt-2" style="margin-top:1rem" onclick="openVerdictModal('${c.id}')">Record Verdict</button>
+      </div>`
+  };
+
+  document.getElementById('pageBody').innerHTML = `
+    <a href="admin-cases.html" class="back-link">← Back to Cases</a>
+
+    <div style="border:1px solid var(--mist);overflow:hidden">
+      <div class="case-detail-header">
+        <div>
+          <div style="font-size:0.58rem;letter-spacing:0.18em;color:rgba(201,168,76,0.65)">${c.caseNo}</div>
+          <h2>${c.title}</h2>
+          <div class="case-meta">
+            <div class="case-meta-item"><strong>Defendant</strong>${c.defendant}</div>
+            <div class="case-meta-item"><strong>Court</strong>${c.court||'—'}</div>
+            <div class="case-meta-item"><strong>Type</strong>${c.caseType}</div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:0.6rem;align-items:flex-end">
+          ${badge(c.status)}
+          <div class="flex-row gap-1">
+            <button class="btn btn-gold btn-sm" onclick="openEditCase('${c.id}')">✏ Edit</button>
+            <button class="btn btn-danger btn-sm" onclick="confirmDelete('${c.id}')">🗑 Delete</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="case-tabs">
+        ${tabs.map(t => `<a class="case-tab ${t.id === tab ? 'active' : ''}" href="admin-case-detail.html?id=${c.id}&tab=${t.id}">${t.label}</a>`).join('')}
+      </div>
+
+      <div class="tab-panels">
+        <div class="case-tab-panel active">${panels[tab] || panels.overview}</div>
+      </div>
+    </div>
+  `;
+}
+
+function confirmDelete(id) {
+  if (!confirm('Permanently delete this case and all its records?')) return;
+  DB.deleteCase(id);
+  toast('Case deleted.', 'success');
+  setTimeout(() => window.location.href = 'admin-cases.html', 800);
+}
+
+buildSidebar('cases');
+injectModals();
+refreshPage();
+</script>
+</body>
+</html>

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fines & Charges — JudicialFlow Admin</title>
+  <link rel="stylesheet" href="../css/base.css">
+</head>
+<body>
+<div class="topbar">
+  <a href="admin-dashboard.html" class="topbar-brand">
+    <span class="brand-emblem">⚖</span><span class="brand-name">JudicialFlow</span>
+  </a>
+  <div class="topbar-right">
+    <span class="mode-badge">Admin</span>
+    <div class="topbar-user" id="topbarUser"></div>
+  </div>
+</div>
+<div class="app-layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="main-content">
+    <div class="page-body">
+      <div class="page-header">
+        <div><h2>Fines &amp; Charges</h2><p id="pSub">Loading…</p></div>
+      </div>
+      <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">
+        <div class="stat-card sc-crimson"><div class="stat-label">Total Fines (PKR)</div><div class="stat-value sm" id="totalFines">—</div></div>
+        <div class="stat-card sc-gold"><div class="stat-label">Total Charges</div><div class="stat-value" id="totalCharges">—</div></div>
+        <div class="stat-card sc-blue"><div class="stat-label">Felony Charges</div><div class="stat-value" id="felonyCount">—</div></div>
+        <div class="stat-card sc-green"><div class="stat-label">Civil Penalties</div><div class="stat-value" id="civilCount">—</div></div>
+      </div>
+      <div class="table-wrap">
+        <div class="table-toolbar">
+          <div class="search-box">🔍
+            <input type="text" id="pSearch" placeholder="Search by charge or case…" oninput="filterP()">
+          </div>
+          <select class="filter-select" id="fCat" onchange="filterP()">
+            <option value="">All Categories</option>
+            <option>Felony</option><option>Misdemeanor</option><option>Civil Penalty</option>
+            <option>Fine</option><option>Contempt</option><option>Other</option>
+          </select>
+        </div>
+        <table>
+          <thead><tr><th>Charge Description</th><th>Category</th><th>Case</th><th>Defendant</th><th>Fine (PKR)</th><th>Notes</th><th></th></tr></thead>
+          <tbody id="pTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="../js/data.js"></script>
+<script src="../js/ui.js"></script>
+<script>
+requireAuth('admin');
+function allCharges() {
+  const out = [];
+  DB.getCases().forEach(c => (c.charges||[]).forEach(ch =>
+    out.push({...ch, caseName:c.title, caseNo:c.caseNo, caseId:c.id, defendant:c.defendant})));
+  return out;
+}
+function renderP(arr) {
+  const total = arr.reduce((s,ch) => s + Number(ch.fine||0), 0);
+  document.getElementById('pSub').textContent        = `${arr.length} charge(s) — Total: PKR ${fmtMoney(total)}`;
+  document.getElementById('totalFines').textContent  = fmtMoney(total);
+  document.getElementById('totalCharges').textContent= arr.length;
+  document.getElementById('felonyCount').textContent = arr.filter(c=>c.cat==='Felony').length;
+  document.getElementById('civilCount').textContent  = arr.filter(c=>c.cat==='Civil Penalty').length;
+  document.getElementById('pTbody').innerHTML = arr.length ? arr.map(ch => `<tr>
+    <td style="font-size:0.75rem;font-weight:500">${ch.desc}</td>
+    <td><span class="tag">${ch.cat}</span></td>
+    <td>
+      <a class="td-link" href="admin-case-detail.html?id=${ch.caseId}&tab=charges">${ch.caseNo}</a><br>
+      <span style="font-size:0.62rem;color:var(--steel)">${ch.caseName.slice(0,24)}</span>
+    </td>
+    <td style="font-size:0.68rem">${ch.defendant}</td>
+    <td style="font-family:'Cormorant Garamond',serif;font-size:1.15rem;color:var(--crimson);font-weight:700">${ch.fine ? fmtMoney(Number(ch.fine)) : '—'}</td>
+    <td style="font-size:0.63rem;color:var(--steel)">${ch.notes||'—'}</td>
+    <td><a href="admin-case-detail.html?id=${ch.caseId}&tab=charges" class="btn btn-outline btn-sm">Case</a></td>
+  </tr>`).join('') : '<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">💰</div>No charges on record</div></td></tr>';
+}
+function filterP() {
+  const q   = (document.getElementById('pSearch')?.value||'').toLowerCase();
+  const cat = document.getElementById('fCat')?.value||'';
+  let arr   = allCharges();
+  if (q)   arr = arr.filter(ch => ch.desc.toLowerCase().includes(q) || ch.caseNo.toLowerCase().includes(q));
+  if (cat) arr = arr.filter(ch => ch.cat === cat);
+  renderP(arr);
+}
+buildSidebar('penalties');
+renderP(allCharges());
+</script>
+</body>
+</html>

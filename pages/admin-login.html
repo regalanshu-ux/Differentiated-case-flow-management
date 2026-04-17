@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Login — JudicialFlow</title>
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/login.css">
+</head>
+<body>
+<div class="login-page">
+  <!-- LEFT BRANDING PANEL -->
+  <div class="login-left">
+    <div class="login-seal">⚖</div>
+    <h1 class="login-title">JudicialFlow</h1>
+    <p class="login-subtitle">Administration Portal</p>
+    <p class="login-desc">Secure access for court registrars, judges, and administrative personnel to manage case proceedings.</p>
+    <div class="login-features">
+      <div class="login-feature"><div class="login-feature-dot"></div>Full case lifecycle management</div>
+      <div class="login-feature"><div class="login-feature-dot"></div>Hearing scheduling &amp; records</div>
+      <div class="login-feature"><div class="login-feature-dot"></div>Verdict &amp; sentencing records</div>
+      <div class="login-feature"><div class="login-feature-dot"></div>Fines, charges &amp; penalties</div>
+      <div class="login-feature"><div class="login-feature-dot"></div>Statistical reports &amp; analytics</div>
+    </div>
+  </div>
+
+  <!-- RIGHT FORM PANEL -->
+  <div class="login-right">
+    <div class="login-form-header">
+      <span class="portal-badge">🏛️ Admin Portal</span>
+      <h2>Welcome Back</h2>
+      <p>Sign in with your administrator credentials</p>
+    </div>
+
+    <div class="login-form" id="loginForm">
+      <div class="login-form-group">
+        <label class="login-form-label">Username</label>
+        <div class="login-input-wrap">
+          <span class="login-input-icon">👤</span>
+          <input class="login-input" type="text" id="username" placeholder="Enter username" autocomplete="username">
+        </div>
+      </div>
+      <div class="login-form-group">
+        <label class="login-form-label">Password</label>
+        <div class="login-input-wrap">
+          <span class="login-input-icon">🔒</span>
+          <input class="login-input" type="password" id="password" placeholder="Enter password" autocomplete="current-password">
+        </div>
+      </div>
+
+      <div class="login-error" id="loginError">
+        ⚠ Invalid username or password. Please try again.
+      </div>
+
+      <button class="login-submit" onclick="doLogin()">
+        <span>Sign In</span> <span>→</span>
+      </button>
+    </div>
+
+    <div class="demo-creds">
+      <strong>Demo Credentials</strong><br>
+      Username: <strong>admin</strong> &nbsp;|&nbsp; Password: <strong>admin123</strong><br>
+      or: <strong>judge1</strong> &nbsp;/&nbsp; <strong>judge123</strong>
+    </div>
+
+    <div class="login-switch">
+      Looking for the client portal?
+      <a href="client-login.html">Client Login →</a>
+    </div>
+  </div>
+</div>
+
+<script src="../js/data.js"></script>
+<script>
+  /* If already logged in as admin, skip to dashboard */
+  (function() {
+    const s = DB.getSession();
+    if (s && s.role === 'admin') window.location.href = 'admin-dashboard.html';
+  })();
+
+  document.addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+
+  function doLogin() {
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('password').value;
+    const errEl    = document.getElementById('loginError');
+    errEl.classList.remove('visible');
+
+    const user = authLogin('admin', username, password);
+    if (!user) {
+      errEl.classList.add('visible');
+      document.getElementById('password').value = '';
+      return;
+    }
+    DB.setSession(user);
+    window.location.href = 'admin-dashboard.html';
+  }
+</script>
+</body>
+</html>

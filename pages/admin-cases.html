@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>All Cases — JudicialFlow Admin</title>
+  <link rel="stylesheet" href="../css/base.css">
+</head>
+<body>
+<div class="topbar">
+  <a href="admin-dashboard.html" class="topbar-brand">
+    <span class="brand-emblem">⚖</span>
+    <span class="brand-name">JudicialFlow</span>
+  </a>
+  <div class="topbar-right">
+    <span class="mode-badge">Admin</span>
+    <div class="topbar-user" id="topbarUser"></div>
+  </div>
+</div>
+
+<div class="app-layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="main-content">
+    <div class="page-body">
+      <div class="page-header">
+        <div>
+          <h2>All Cases</h2>
+          <p id="caseCount">Loading…</p>
+        </div>
+        <button class="btn btn-primary" onclick="openAddCase()">＋ New Case</button>
+      </div>
+
+      <div class="table-wrap">
+        <div class="table-toolbar">
+          <div class="search-box">🔍
+            <input type="text" id="caseSearch" placeholder="Search by case no, title, defendant, judge…" oninput="filterTable()">
+          </div>
+          <div class="filter-row">
+            <select class="filter-select" id="fStatus" onchange="filterTable()">
+              <option value="">All Status</option>
+              <option>Pending</option><option>Hearing</option><option>Guilty</option>
+              <option>Acquitted</option><option>Dismissed</option><option>Appeal</option>
+            </select>
+            <select class="filter-select" id="fType" onchange="filterTable()">
+              <option value="">All Types</option>
+              <option>Criminal</option><option>Civil</option><option>Family</option>
+              <option>Corporate</option><option>Constitutional</option><option>Appellate</option>
+            </select>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Case No.</th><th>Title</th><th>Type</th><th>Defendant</th>
+              <th>Judge</th><th>Filed</th><th>Status</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="caseTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="../js/data.js"></script>
+<script src="../js/ui.js"></script>
+<script>
+requireAuth('admin');
+
+function refreshPage() { renderTable(DB.getCases()); }
+
+function renderTable(arr) {
+  document.getElementById('caseCount').textContent = `${arr.length} case(s) on record`;
+  document.getElementById('caseTbody').innerHTML = casesTableRows(arr);
+}
+
+function filterTable() {
+  const q  = (document.getElementById('caseSearch')?.value || '').toLowerCase();
+  const st = document.getElementById('fStatus')?.value || '';
+  const tp = document.getElementById('fType')?.value   || '';
+  let arr  = DB.getCases();
+  if (q)  arr = arr.filter(c =>
+    c.caseNo.toLowerCase().includes(q) ||
+    c.title.toLowerCase().includes(q)  ||
+    c.defendant.toLowerCase().includes(q) ||
+    (c.judge||'').toLowerCase().includes(q)
+  );
+  if (st) arr = arr.filter(c => c.status === st);
+  if (tp) arr = arr.filter(c => c.caseType === tp);
+  renderTable(arr);
+}
+
+buildSidebar('cases');
+injectModals();
+renderTable(DB.getCases());
+</script>
+</body>
+</html>

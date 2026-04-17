@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — JudicialFlow Admin</title>
+  <link rel="stylesheet" href="../css/base.css">
+</head>
+<body>
+
+<div class="topbar">
+  <a href="admin-dashboard.html" class="topbar-brand">
+    <span class="brand-emblem">⚖</span>
+    <span class="brand-name">JudicialFlow</span>
+  </a>
+  <div class="topbar-right">
+    <span class="mode-badge">Admin</span>
+    <div class="topbar-user" id="topbarUser"></div>
+  </div>
+</div>
+
+<div class="app-layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="main-content">
+    <div class="page-body" id="pageBody">Loading…</div>
+  </main>
+</div>
+
+<script src="../js/data.js"></script>
+<script src="../js/ui.js"></script>
+<script>
+const session = requireAuth('admin');
+
+function refreshPage() { renderDashboard(); }
+
+function renderDashboard() {
+  const cases   = DB.getCases();
+  const pending = cases.filter(c => c.status === 'Pending' || c.status === 'Hearing').length;
+  const verdicts= cases.filter(c => ['Guilty','Acquitted','Dismissed'].includes(c.status)).length;
+  const fines   = cases.reduce((s,c) => s + (c.charges||[]).reduce((a,ch) => a + Number(ch.fine||0), 0), 0);
+  const today   = new Date().toISOString().split('T')[0];
+  const recent  = [...cases].sort((a,b) => new Date(b.filingDate) - new Date(a.filingDate)).slice(0,6);
+  const upcoming= cases.filter(c => c.nextHearing && c.nextHearing >= today)
+                       .sort((a,b) => new Date(a.nextHearing) - new Date(b.nextHearing)).slice(0,6);
+
+  document.getElementById('pageBody').innerHTML = `
+    <div class="page-header">
+      <div>
+        <h2>Dashboard</h2>
+        <p>Welcome back, ${session.name} — ${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</p>
+      </div>
+      <button class="btn btn-primary" onclick="openAddCase()">＋ New Case</button>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card sc-gold"><div class="stat-label">Total Cases</div><div class="stat-value">${cases.length}</div></div>
+      <div class="stat-card sc-crimson"><div class="stat-label">Active / Pending</div><div class="stat-value">${pending}</div></div>
+      <div class="stat-card sc-green"><div class="stat-label">Verdicts Given</div><div class="stat-value">${verdicts}</div></div>
+      <div class="stat-card sc-blue"><div class="stat-label">Total Fines (PKR)</div><div class="stat-value sm">${fmtMoney(fines)}</div></div>
+    </div>
+
+    <div class="two-col">
+      <div class="table-wrap">
+        <div class="table-toolbar"><span class="table-title">📁 Recent Cases</span><a href="admin-cases.html" class="btn btn-outline btn-sm">View All</a></div>
+        <table><thead><tr><th>Case No.</th><th>Title</th><th>Status</th></tr></thead>
+        <tbody>${recent.map(c => `<tr>
+          <td class="td-mono td-link" onclick="location.href='admin-case-detail.html?id=${c.id}'">${c.caseNo}</td>
+          <td class="td-link" onclick="location.href='admin-case-detail.html?id=${c.id}'">${c.title.slice(0,28)}…</td>
+          <td>${badge(c.status)}</td>
+        </tr>`).join('') || '<tr><td colspan="3"><div class="empty-state" style="padding:1.5rem">No cases yet</div></td></tr>'}
+        </tbody></table>
+      </div>
+
+      <div class="table-wrap">
+        <div class="table-toolbar"><span class="table-title">🏛️ Upcoming Hearings</span><a href="admin-hearings.html" class="btn btn-outline btn-sm">View All</a></div>
+        <table><thead><tr><th>Date</th><th>Case</th><th>Court</th></tr></thead>
+        <tbody>${upcoming.map(c => `<tr>
+          <td class="td-mono">${fmtDate(c.nextHearing)}</td>
+          <td class="td-link" style="font-size:0.68rem" onclick="location.href='admin-case-detail.html?id=${c.id}'">${c.title.slice(0,22)}…</td>
+          <td style="font-size:0.62rem;color:var(--steel)">${(c.court||'').split(',')[0]}</td>
+        </tr>`).join('') || '<tr><td colspan="3"><div class="empty-state" style="padding:1.5rem">None scheduled</div></td></tr>'}
+        </tbody></table>
+      </div>
+    </div>
+
+    <div class="two-col" style="margin-top:1.5rem">
+      <div class="table-wrap">
+        <div class="table-toolbar"><span class="table-title">⚖️ Recent Verdicts</span><a href="admin-verdicts.html" class="btn btn-outline btn-sm">View All</a></div>
+        <table><thead><tr><th>Case</th><th>Verdict</th><th>Date</th></tr></thead>
+        <tbody>${cases.filter(c=>c.verdict).slice(-4).reverse().map(c=>`<tr>
+          <td class="td-link" onclick="location.href='admin-case-detail.html?id=${c.id}'">${c.caseNo}</td>
+          <td>${badge(c.verdict.verdict)}</td>
+          <td class="td-mono">${fmtDate(c.verdict.date)}</td>
+        </tr>`).join('') || '<tr><td colspan="3"><div class="empty-state" style="padding:1.5rem">No verdicts</div></td></tr>'}
+        </tbody></table>
+      </div>
+      <div class="table-wrap">
+        <div class="table-toolbar"><span class="table-title">📊 Case Distribution</span></div>
+        <table><thead><tr><th>Type</th><th>Count</th><th>Share</th></tr></thead>
+        <tbody>${Object.entries(cases.reduce((acc,c)=>{acc[c.caseType]=(acc[c.caseType]||0)+1;return acc;},{}))
+          .map(([k,v])=>`<tr>
+            <td><span class="tag">${k}</span></td>
+            <td style="font-family:'Cormorant Garamond',serif;font-size:1.2rem;font-weight:700">${v}</td>
+            <td class="td-mono">${cases.length?Math.round(v/cases.length*100)+'%':'—'}</td>
+          </tr>`).join('') || '<tr><td colspan="3"><div class="empty-state" style="padding:1.5rem">No data</div></td></tr>'}
+        </tbody></table>
+      </div>
+    </div>
+  `;
+}
+
+buildSidebar('dashboard');
+injectModals();
+renderDashboard();
+</script>
+</body>
+</html>

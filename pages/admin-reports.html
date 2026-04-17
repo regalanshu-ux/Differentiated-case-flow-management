@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Statistics — JudicialFlow Admin</title>
+  <link rel="stylesheet" href="../css/base.css">
+  <style>
+    .bar-wrap { margin-top:0.5rem; }
+    .bar-row { display:flex; align-items:center; gap:1rem; margin-bottom:0.6rem; font-size:0.68rem; }
+    .bar-label { width:120px; flex-shrink:0; color:var(--slate); }
+    .bar-track { flex:1; height:8px; background:var(--mist); }
+    .bar-fill { height:100%; background:var(--gold); transition:width 0.6s ease; }
+    .bar-fill.crimson { background:var(--crimson); }
+    .bar-fill.green   { background:var(--green); }
+    .bar-fill.navy    { background:var(--navy); }
+    .bar-fill.purple  { background:var(--purple); }
+    .bar-val { width:40px; text-align:right; font-family:'Cormorant Garamond',serif; font-weight:700; font-size:1rem; }
+    .report-card { background:white; border:1px solid var(--mist); padding:1.5rem; }
+    .report-card h3 { font-family:'Cormorant Garamond',serif; font-size:1.1rem; font-weight:700; margin-bottom:1.2rem; padding-bottom:0.6rem; border-bottom:1px solid var(--mist); }
+  </style>
+</head>
+<body>
+<div class="topbar">
+  <a href="admin-dashboard.html" class="topbar-brand">
+    <span class="brand-emblem">⚖</span><span class="brand-name">JudicialFlow</span>
+  </a>
+  <div class="topbar-right">
+    <span class="mode-badge">Admin</span>
+    <div class="topbar-user" id="topbarUser"></div>
+  </div>
+</div>
+<div class="app-layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="main-content">
+    <div class="page-body">
+      <div class="page-header">
+        <div><h2>Statistics</h2><p>Judicial system performance overview</p></div>
+      </div>
+      <div id="reportBody">Loading…</div>
+    </div>
+  </main>
+</div>
+<script src="../js/data.js"></script>
+<script src="../js/ui.js"></script>
+<script>
+requireAuth('admin');
+
+function bar(val, total, cls='') {
+  const pct = total ? Math.round(val/total*100) : 0;
+  return `<div class="bar-track"><div class="bar-fill ${cls}" style="width:${pct}%"></div></div>`;
+}
+
+function renderReports() {
+  const cases = DB.getCases();
+  const n = cases.length;
+  const fines = cases.reduce((s,c) => s+(c.charges||[]).reduce((a,ch)=>a+Number(ch.fine||0),0),0);
+  const hearingCount = cases.reduce((s,c) => s+(c.hearings||[]).length,0);
+  const guilty     = cases.filter(c=>c.status==='Guilty').length;
+  const acquitted  = cases.filter(c=>c.status==='Acquitted').length;
+  const pending    = cases.filter(c=>c.status==='Pending'||c.status==='Hearing').length;
+  const dismissed  = cases.filter(c=>c.status==='Dismissed').length;
+  const withVerdict = cases.filter(c=>c.verdict).length;
+  const convRate = withVerdict ? Math.round(guilty/withVerdict*100) : 0;
+  const avgFine = withVerdict ? Math.round(fines/withVerdict) : 0;
+
+  const byType = cases.reduce((acc,c)=>{acc[c.caseType]=(acc[c.caseType]||0)+1;return acc;},{});
+  const typeCls = { Criminal:'crimson', Civil:'navy', Family:'green', Corporate:'purple', Constitutional:'', Appellate:'' };
+
+  document.getElementById('reportBody').innerHTML = `
+    <div class="stats-grid">
+      <div class="stat-card sc-gold"><div class="stat-label">Total Cases</div><div class="stat-value">${n}</div></div>
+      <div class="stat-card sc-crimson"><div class="stat-label">Total Fines (PKR)</div><div class="stat-value sm">${fmtMoney(fines)}</div></div>
+      <div class="stat-card sc-green"><div class="stat-label">Total Hearings</div><div class="stat-value">${hearingCount}</div></div>
+      <div class="stat-card sc-blue"><div class="stat-label">Conviction Rate</div><div class="stat-value">${convRate}%</div></div>
+      <div class="stat-card sc-purple"><div class="stat-label">Avg Fine / Verdict</div><div class="stat-value sm">${fmtMoney(avgFine)}</div></div>
+      <div class="stat-card sc-gold"><div class="stat-label">Pending / Active</div><div class="stat-value">${pending}</div></div>
+    </div>
+
+    <div class="two-col">
+      <div class="report-card">
+        <h3>Case Outcomes</h3>
+        <div class="bar-wrap">
+          <div class="bar-row"><span class="bar-label">Guilty</span>${bar(guilty,n,'crimson')}<span class="bar-val">${guilty}</span></div>
+          <div class="bar-row"><span class="bar-label">Acquitted</span>${bar(acquitted,n,'green')}<span class="bar-val">${acquitted}</span></div>
+          <div class="bar-row"><span class="bar-label">Pending</span>${bar(pending,n,'')}<span class="bar-val">${pending}</span></div>
+          <div class="bar-row"><span class="bar-label">Dismissed</span>${bar(dismissed,n,'navy')}<span class="bar-val">${dismissed}</span></div>
+        </div>
+      </div>
+
+      <div class="report-card">
+        <h3>Cases by Type</h3>
+        <div class="bar-wrap">
+          ${Object.entries(byType).map(([k,v]) => `
+            <div class="bar-row">
+              <span class="bar-label">${k}</span>
+              ${bar(v,n,typeCls[k]||'')}
+              <span class="bar-val">${v}</span>
+            </div>`).join('') || '<p style="color:var(--steel);font-size:0.72rem">No data</p>'}
+        </div>
+      </div>
+    </div>
+
+    <div class="two-col" style="margin-top:1.5rem">
+      <div class="table-wrap">
+        <div class="table-toolbar"><span class="table-title">Top Fines on Record</span></div>
+        <table><thead><tr><th>Charge</th><th>Case</th><th>Fine (PKR)</th></tr></thead>
+        <tbody>${(() => {
+          const all = [];
+          cases.forEach(c => (c.charges||[]).forEach(ch => all.push({...ch,caseNo:c.caseNo,caseId:c.id})));
+          return all.filter(ch=>ch.fine>0).sort((a,b)=>Number(b.fine)-Number(a.fine)).slice(0,5)
+            .map(ch=>`<tr>
+              <td style="font-size:0.72rem">${ch.desc}</td>
+              <td class="td-mono td-link" onclick="location.href='admin-case-detail.html?id=${ch.caseId}&tab=charges'">${ch.caseNo}</td>
+              <td style="font-family:'Cormorant Garamond',serif;font-size:1.1rem;font-weight:700;color:var(--crimson)">${fmtMoney(Number(ch.fine))}</td>
+            </tr>`).join('') || '<tr><td colspan="3" style="text-align:center;padding:1.5rem;color:var(--steel);font-size:0.7rem">No fines</td></tr>';
+        })()}</tbody></table>
+      </div>
+
+      <div class="table-wrap">
+        <div class="table-toolbar"><span class="table-title">Most Active Courts</span></div>
+        <table><thead><tr><th>Court</th><th>Cases</th><th>Hearings</th></tr></thead>
+        <tbody>${(() => {
+          const courts = {};
+          cases.forEach(c => {
+            const k = (c.court||'Unknown').split(',')[0].trim();
+            if (!courts[k]) courts[k] = {cases:0,hearings:0};
+            courts[k].cases++;
+            courts[k].hearings += (c.hearings||[]).length;
+          });
+          return Object.entries(courts).sort((a,b)=>b[1].cases-a[1].cases)
+            .map(([k,v])=>`<tr>
+              <td style="font-size:0.72rem">${k}</td>
+              <td style="font-family:'Cormorant Garamond',serif;font-size:1.2rem;font-weight:700">${v.cases}</td>
+              <td class="td-mono">${v.hearings}</td>
+            </tr>`).join('') || '<tr><td colspan="3" style="text-align:center;padding:1.5rem;color:var(--steel);font-size:0.7rem">No data</td></tr>';
+        })()}</tbody></table>
+      </div>
+    </div>
+  `;
+}
+
+buildSidebar('reports');
+renderReports();
+</script>
+</body>
+</html>

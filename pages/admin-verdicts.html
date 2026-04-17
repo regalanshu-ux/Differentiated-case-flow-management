@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Verdicts — JudicialFlow Admin</title>
+  <link rel="stylesheet" href="../css/base.css">
+</head>
+<body>
+<div class="topbar">
+  <a href="admin-dashboard.html" class="topbar-brand">
+    <span class="brand-emblem">⚖</span><span class="brand-name">JudicialFlow</span>
+  </a>
+  <div class="topbar-right">
+    <span class="mode-badge">Admin</span>
+    <div class="topbar-user" id="topbarUser"></div>
+  </div>
+</div>
+<div class="app-layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="main-content">
+    <div class="page-body">
+      <div class="page-header">
+        <div><h2>Verdicts</h2><p id="vCount">Loading…</p></div>
+      </div>
+      <div class="table-wrap">
+        <div class="table-toolbar">
+          <div class="search-box">🔍
+            <input type="text" id="vSearch" placeholder="Search by case no or defendant…" oninput="filterV()">
+          </div>
+          <select class="filter-select" id="fVerdict" onchange="filterV()">
+            <option value="">All Verdicts</option>
+            <option>Guilty</option><option>Acquitted</option><option>Dismissed</option>
+          </select>
+        </div>
+        <table>
+          <thead><tr><th>Case No.</th><th>Title</th><th>Defendant</th><th>Verdict</th><th>Date</th><th>Imprisonment</th><th>Sentence Summary</th><th></th></tr></thead>
+          <tbody id="vTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="../js/data.js"></script>
+<script src="../js/ui.js"></script>
+<script>
+requireAuth('admin');
+function renderV(arr) {
+  const withV = arr.filter(c => c.verdict);
+  document.getElementById('vCount').textContent = `${withV.length} verdict(s) on record`;
+  document.getElementById('vTbody').innerHTML = withV.length ? withV.map(c => `<tr>
+    <td class="td-mono td-link" onclick="location.href='admin-case-detail.html?id=${c.id}&tab=verdict'">${c.caseNo}</td>
+    <td>${c.title}</td>
+    <td style="font-size:0.68rem">${c.defendant}</td>
+    <td>${badge(c.verdict.verdict)}</td>
+    <td class="td-mono">${fmtDate(c.verdict.date)}</td>
+    <td class="td-mono">${c.verdict.prison ? c.verdict.prison + 'y' : '—'}</td>
+    <td style="font-size:0.65rem;color:var(--slate);max-width:200px">${(c.verdict.sentence||'').slice(0,70)}…</td>
+    <td>
+      <div class="td-actions">
+        <a href="admin-case-detail.html?id=${c.id}&tab=verdict" class="btn btn-outline btn-sm">View</a>
+        <button class="btn btn-outline btn-sm" onclick="openVerdictModal('${c.id}')">Edit</button>
+      </div>
+    </td>
+  </tr>`).join('') : '<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">⚖️</div>No verdicts recorded yet</div></td></tr>';
+}
+function filterV() {
+  const q = (document.getElementById('vSearch')?.value||'').toLowerCase();
+  const v = document.getElementById('fVerdict')?.value||'';
+  let arr = DB.getCases();
+  if (q) arr = arr.filter(c => c.caseNo.toLowerCase().includes(q) || c.defendant.toLowerCase().includes(q));
+  if (v) arr = arr.filter(c => c.verdict?.verdict === v);
+  renderV(arr);
+}
+function refreshPage() { filterV(); }
+buildSidebar('verdicts');
+injectModals();
+renderV(DB.getCases());
+</script>
+</body>
+</html>

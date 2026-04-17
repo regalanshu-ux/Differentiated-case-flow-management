@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>How It Works — JudicialFlow Client</title>
+  <link rel="stylesheet" href="../css/base.css">
+  <style>
+    .nav-item.active { color:#6a8ec8; border-left-color:#2c3e6b; background:rgba(44,62,107,0.07); }
+    .mode-badge { border-color:#6a8ec8; color:#6a8ec8; }
+    .howto-card {
+      background:white; border:1px solid var(--mist);
+      padding:2rem; margin-bottom:1.5rem;
+      border-left:4px solid var(--gold);
+    }
+    .howto-step {
+      display:flex; gap:1.5rem; align-items:flex-start;
+    }
+    .step-num {
+      font-family:'Cormorant Garamond',serif;
+      font-size:2.5rem; font-weight:700;
+      color:var(--gold); line-height:1;
+      flex-shrink:0; width:40px; text-align:center;
+    }
+    .step-content h3 { font-family:'Cormorant Garamond',serif; font-size:1.3rem; font-weight:700; }
+    .step-content p { font-size:0.75rem; color:var(--slate); line-height:1.9; margin-top:0.4rem; }
+    .faq { margin-top:2rem; }
+    .faq-item { border-bottom:1px solid var(--mist); padding:1.2rem 0; }
+    .faq-q { font-size:0.82rem; font-weight:600; cursor:pointer; display:flex; justify-content:space-between; }
+    .faq-a { font-size:0.73rem; color:var(--slate); line-height:1.9; margin-top:0.6rem; display:none; }
+    .faq-a.open { display:block; }
+  </style>
+</head>
+<body>
+<div class="topbar">
+  <a href="client-lookup.html" class="topbar-brand">
+    <span class="brand-emblem">⚖</span>
+    <span class="brand-name">JudicialFlow</span>
+  </a>
+  <div class="topbar-right">
+    <span class="mode-badge">Client</span>
+    <div class="topbar-user" id="topbarUser"></div>
+  </div>
+</div>
+
+<div class="app-layout">
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-section">Portal</div>
+    <a class="nav-item" href="client-lookup.html"><span class="nav-icon">🔍</span>Case Lookup</a>
+    <a class="nav-item active" href="client-howto.html"><span class="nav-icon">❓</span>How It Works</a>
+    <div class="nav-logout">
+      <div class="nav-item" onclick="logout()" style="color:rgba(255,100,100,0.6)">
+        <span class="nav-icon">🚪</span>Logout
+      </div>
+    </div>
+  </nav>
+
+  <main class="main-content">
+    <div class="page-body">
+      <div class="page-header">
+        <div>
+          <h2>How It Works</h2>
+          <p>Guide to using the JudicialFlow Client Portal</p>
+        </div>
+      </div>
+
+      <div style="max-width:680px">
+        <div class="howto-card">
+          <div class="howto-step">
+            <div class="step-num">1</div>
+            <div class="step-content">
+              <h3>Sign In</h3>
+              <p>Log in using the credentials provided by the court registry at the time of case registration. If you haven't received login credentials, contact your nearest court registry office.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="howto-card">
+          <div class="howto-step">
+            <div class="step-num">2</div>
+            <div class="step-content">
+              <h3>Find Your Case</h3>
+              <p>Use the Case Lookup page to search using your <strong>Case Number</strong> (e.g. CR-2024-001), your <strong>full name</strong> as registered in court, or your <strong>National Identity Card (NIC)</strong> number. All three methods will locate your case.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="howto-card">
+          <div class="howto-step">
+            <div class="step-num">3</div>
+            <div class="step-content">
+              <h3>Review Your Case Details</h3>
+              <p>Once found, you can view: the case type and current status, all charges filed against you or claimed against the respondent, the fines and penalties imposed, the complete hearing history, and the final verdict and sentence (if pronounced).</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="howto-card" style="border-left-color:var(--green)">
+          <div class="howto-step">
+            <div class="step-num" style="color:var(--green)">4</div>
+            <div class="step-content">
+              <h3>Print or Save</h3>
+              <p>Use the Print button on the case result card to print or save a PDF copy of your case information for your personal records or legal counsel.</p>
+            </div>
+          </div>
+        </div>
+
+        <hr class="divider">
+
+        <div class="section-title">Frequently Asked Questions</div>
+        <div class="faq">
+          <div class="faq-item">
+            <div class="faq-q" onclick="toggleFaq(this)">What if my case is not found? <span>▾</span></div>
+            <div class="faq-a">If your case does not appear in the system, it may not yet have been entered by the court registrar. Please visit the court registry in person with your case registration documents.</div>
+          </div>
+          <div class="faq-item">
+            <div class="faq-q" onclick="toggleFaq(this)">How do I get my login credentials? <span>▾</span></div>
+            <div class="faq-a">Login credentials are issued by the court registry when your case is registered. If you have lost them, contact the registry with your case number and valid ID.</div>
+          </div>
+          <div class="faq-item">
+            <div class="faq-q" onclick="toggleFaq(this)">What does "Pending" status mean? <span>▾</span></div>
+            <div class="faq-a">A "Pending" status means the case has been filed and registered but hearings are yet to begin or are ongoing. No verdict has been pronounced. Check the next hearing date shown in your case details.</div>
+          </div>
+          <div class="faq-item">
+            <div class="faq-q" onclick="toggleFaq(this)">Can I contest the verdict shown? <span>▾</span></div>
+            <div class="faq-a">This portal is for information purposes only. To contest or appeal a verdict, consult your legal counsel and file the appropriate appeal documents through the court registry.</div>
+          </div>
+          <div class="faq-item">
+            <div class="faq-q" onclick="toggleFaq(this)">When should I pay the fine? <span>▾</span></div>
+            <div class="faq-a">Fines must be paid within the time frame specified in the court order. The sentence details section will include any payment deadlines. Contact the court for payment methods and confirmation.</div>
+          </div>
+        </div>
+
+        <div style="margin-top:2rem;padding:1.5rem;background:var(--ink);border:none">
+          <p style="font-size:0.7rem;color:rgba(255,255,255,0.4);line-height:2">
+            <span style="color:var(--gold);font-size:0.6rem;letter-spacing:0.15em;text-transform:uppercase">Court Registry Contact</span><br>
+            Business Hours: Monday – Friday, 9:00 AM – 5:00 PM<br>
+            For discrepancies in case records, bring your case number and CNIC to the nearest court registry.
+          </p>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="../js/data.js"></script>
+<script>
+const session = requireAuth('client');
+window.addEventListener('load', () => {
+  const userEl = document.getElementById('topbarUser');
+  if (userEl && session) userEl.innerHTML = `<span>${session.name}</span>`;
+});
+function toggleFaq(el) {
+  const a = el.nextElementSibling;
+  a.classList.toggle('open');
+  el.querySelector('span').textContent = a.classList.contains('open') ? '▴' : '▾';
+}
+</script>
+</body>
+</html>

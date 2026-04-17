@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JudicialFlow — Case Management System</title>
+  <link rel="stylesheet" href="../css/base.css">
+  <style>
+    body { background:var(--ink); display:flex; align-items:center; justify-content:center; min-height:100vh; }
+    .landing { display:flex; flex-direction:column; align-items:center; padding:2rem; position:relative; z-index:1; }
+    body::before {
+      content:''; position:fixed; inset:0;
+      background-image: linear-gradient(rgba(201,168,76,0.04) 1px,transparent 1px), linear-gradient(90deg,rgba(201,168,76,0.04) 1px,transparent 1px);
+      background-size:60px 60px; pointer-events:none;
+    }
+    .seal { width:110px;height:110px;border:2px solid var(--gold);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:3rem;margin-bottom:2rem;animation:pulse 3s ease-in-out infinite;position:relative; }
+    .seal::after { content:'';position:absolute;inset:-10px;border:1px solid rgba(201,168,76,0.2);border-radius:50%;animation:pulse 3s ease-in-out infinite 0.5s; }
+    @keyframes pulse { 0%,100%{box-shadow:0 0 40px rgba(201,168,76,0.2)} 50%{box-shadow:0 0 70px rgba(201,168,76,0.4)} }
+    h1 { font-family:'Cormorant Garamond',serif;font-size:clamp(2.2rem,5vw,4rem);color:var(--parchment);letter-spacing:0.04em;text-align:center;line-height:1.05; }
+    .sub { font-size:0.65rem;letter-spacing:0.28em;text-transform:uppercase;color:var(--gold);margin-top:0.6rem;margin-bottom:0.8rem; }
+    .desc { font-size:0.72rem;color:rgba(255,255,255,0.3);text-align:center;max-width:380px;line-height:1.9;margin-bottom:3.5rem; }
+    .cards { display:flex;gap:1.5rem;flex-wrap:wrap;justify-content:center; }
+    .card {
+      background:rgba(255,255,255,0.03);border:1px solid rgba(201,168,76,0.25);
+      padding:2.8rem 3.2rem;cursor:pointer;transition:all 0.3s;text-align:center;
+      min-width:220px;position:relative;overflow:hidden;text-decoration:none;display:block;
+    }
+    .card::before { content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(201,168,76,0.1),transparent);opacity:0;transition:opacity 0.3s; }
+    .card:hover { border-color:var(--gold);transform:translateY(-5px);box-shadow:0 20px 40px rgba(0,0,0,0.3); }
+    .card:hover::before { opacity:1; }
+    .card-icon { font-size:2.8rem;margin-bottom:1.2rem;display:block; }
+    .card h3 { font-family:'Syne',sans-serif;color:var(--parchment);font-size:0.95rem;letter-spacing:0.12em;text-transform:uppercase; }
+    .card p { color:rgba(255,255,255,0.35);font-size:0.68rem;margin-top:0.5rem;line-height:1.7; }
+    .card-arrow { margin-top:1.5rem;font-size:1.2rem;color:var(--gold);opacity:0;transform:translateX(-5px);transition:all 0.3s;display:block; }
+    .card:hover .card-arrow { opacity:1;transform:none; }
+    .footer-note { margin-top:3rem;font-size:0.6rem;color:rgba(255,255,255,0.2);letter-spacing:0.1em; }
+  </style>
+</head>
+<body>
+<div class="landing">
+  <div class="seal">⚖</div>
+  <h1>JudicialFlow</h1>
+  <p class="sub">Differentiated Case Flow Management System</p>
+  <p class="desc">A secure, differentiated portal system for judicial case management — streamlining case flow from filing to verdict.</p>
+  <div class="cards">
+    <a href="pages/admin-login.html" class="card">
+      <span class="card-icon">🏛️</span>
+      <h3>Admin Portal</h3>
+      <p>Manage cases, hearings,<br>verdicts &amp; penalties</p>
+      <span class="card-arrow">→</span>
+    </a>
+    <a href="pages/client-login.html" class="card">
+      <span class="card-icon">👤</span>
+      <h3>Client Portal</h3>
+      <p>Look up your case result,<br>fines &amp; sentence</p>
+      <span class="card-arrow">→</span>
+    </a>
+  </div>
+  <p class="footer-note">© 2026 JudicialFlow — Secure &amp; Confidential</p>
+</div>
+<script src="js/data.js"></script>
+</body>
+</html>

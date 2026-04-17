@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Case Lookup — JudicialFlow Client</title>
+  <link rel="stylesheet" href="../css/base.css">
+  <style>
+    /* Client nav uses navy accent */
+    .sidebar { border-right-color:rgba(44,62,107,0.25); }
+    .nav-item.active { color:#6a8ec8; border-left-color:#2c3e6b; background:rgba(44,62,107,0.07); }
+    .mode-badge { border-color:#6a8ec8; color:#6a8ec8; }
+
+    .client-hero {
+      background: var(--ink);
+      padding: 3rem 2.5rem;
+      text-align: center;
+      border-bottom: 1px solid rgba(44,62,107,0.4);
+    }
+    .client-hero h2 {
+      font-family: 'Cormorant Garamond', serif;
+      color: var(--parchment);
+      font-size: 2.2rem;
+    }
+    .client-hero p { color:rgba(255,255,255,0.35); font-size:0.7rem; margin-top:0.5rem; }
+    .client-search-wrap {
+      max-width:520px; margin:1.5rem auto 0;
+      display:flex;
+    }
+    .client-search-wrap input {
+      flex:1; padding:0.95rem 1.2rem;
+      background:rgba(255,255,255,0.07);
+      border:1px solid rgba(44,62,107,0.5);
+      border-right:none;
+      color:white;
+      font-family:'DM Mono',monospace;
+      font-size:0.82rem;
+      outline:none;
+    }
+    .client-search-wrap input::placeholder { color:rgba(255,255,255,0.25); }
+    .client-search-wrap button {
+      padding:0.95rem 1.6rem;
+      background:var(--navy);
+      border:none;
+      font-family:'DM Mono',monospace;
+      font-size:0.7rem;
+      letter-spacing:0.1em;
+      text-transform:uppercase;
+      cursor:pointer;
+      color:#a8c0e8;
+      font-weight:600;
+      transition:background 0.2s;
+    }
+    .client-search-wrap button:hover { background:#1e2c4a; }
+
+    .result-area { max-width:760px; margin:2rem auto; padding:0 2.5rem 3rem; }
+    .not-found-msg { text-align:center; padding:3rem; color:var(--steel); font-size:0.73rem; display:none; }
+
+    .result-card {
+      background:white;
+      border:1px solid var(--mist);
+      border-top:4px solid var(--navy);
+      display:none;
+    }
+    .result-card.visible { display:block; animation:fadeIn 0.3s ease; }
+    .result-header { padding:1.5rem 2rem; border-bottom:1px solid var(--mist); }
+    .result-case-num { font-size:0.62rem; letter-spacing:0.18em; text-transform:uppercase; color:var(--steel); }
+    .result-title { font-family:'Cormorant Garamond',serif; font-size:1.7rem; font-weight:700; margin-top:0.2rem; }
+    .result-sections { padding:1.5rem 2rem; display:flex; flex-direction:column; gap:1.5rem; }
+    .result-section h4 {
+      font-size:0.58rem; letter-spacing:0.18em; text-transform:uppercase;
+      color:var(--steel); margin-bottom:0.8rem;
+      padding-bottom:0.4rem; border-bottom:1px solid var(--mist);
+    }
+    .penalty-row {
+      display:flex; justify-content:space-between; align-items:center;
+      padding:0.55rem 0; border-bottom:1px dashed var(--mist); font-size:0.75rem;
+    }
+    .penalty-row:last-child { border:none; }
+    .penalty-amount { font-family:'Cormorant Garamond',serif; font-size:1.1rem; color:var(--crimson); font-weight:700; }
+    .total-row {
+      display:flex; justify-content:space-between; align-items:center;
+      padding:0.8rem 0 0; font-size:0.82rem; font-weight:600;
+    }
+    .total-amount { font-family:'Cormorant Garamond',serif; font-size:1.6rem; color:var(--crimson); font-weight:700; }
+    .status-pending-note {
+      background:rgba(138,109,40,0.06); border:1px solid rgba(138,109,40,0.25);
+      padding:1rem 1.2rem; font-size:0.75rem; color:var(--slate); line-height:1.8;
+    }
+    .print-btn {
+      font-family:'DM Mono',monospace; font-size:0.65rem; letter-spacing:0.1em;
+      text-transform:uppercase; padding:0.5rem 1rem;
+      background:transparent; border:1px solid var(--mist);
+      cursor:pointer; color:var(--steel); transition:all 0.2s;
+    }
+    .print-btn:hover { border-color:var(--navy); color:var(--navy); }
+  </style>
+</head>
+<body>
+<div class="topbar">
+  <a href="client-lookup.html" class="topbar-brand">
+    <span class="brand-emblem">⚖</span>
+    <span class="brand-name">JudicialFlow</span>
+  </a>
+  <div class="topbar-right">
+    <span class="mode-badge">Client</span>
+    <div class="topbar-user" id="topbarUser"></div>
+  </div>
+</div>
+
+<div class="app-layout">
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-section">Portal</div>
+    <a class="nav-item active" href="client-lookup.html"><span class="nav-icon">🔍</span>Case Lookup</a>
+    <a class="nav-item" href="client-howto.html"><span class="nav-icon">❓</span>How It Works</a>
+    <div class="nav-logout">
+      <div class="nav-item" onclick="logout()" style="color:rgba(255,100,100,0.6)">
+        <span class="nav-icon">🚪</span>Logout
+      </div>
+    </div>
+  </nav>
+
+  <main class="main-content">
+    <div class="client-hero">
+      <h2>Case Lookup Portal</h2>
+      <p>Search your case by Case Number, Defendant Name, or NIC</p>
+      <div class="client-search-wrap">
+        <input type="text" id="searchInput" placeholder="Enter case number, full name, or NIC…"
+               onkeydown="if(event.key==='Enter') doSearch()">
+        <button onclick="doSearch()">Search</button>
+      </div>
+    </div>
+
+    <div class="result-area">
+      <div class="not-found-msg" id="notFound">
+        <div style="font-size:2.5rem;margin-bottom:0.5rem">🔍</div>
+        No case found matching your search. Please check the case number or name and try again.
+      </div>
+      <div class="result-card" id="resultCard"></div>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="../js/data.js"></script>
+<script>
+const session = requireAuth('client');
+
+/* Pre-fill search if client has a specific case linked */
+window.addEventListener('load', () => {
+  const userEl = document.getElementById('topbarUser');
+  if (userEl && session) userEl.innerHTML = `<span>${session.name}</span>`;
+
+  if (session && session.caseId) {
+    const c = DB.getCase(session.caseId);
+    if (c) {
+      document.getElementById('searchInput').value = c.caseNo;
+      doSearch();
+    }
+  }
+});
+
+function doSearch() {
+  const q = (document.getElementById('searchInput').value || '').toLowerCase().trim();
+  if (!q) return;
+  const found = DB.getCases().find(c =>
+    c.caseNo.toLowerCase().includes(q) ||
+    c.defendant.toLowerCase().includes(q) ||
+    (c.defId||'').toLowerCase().includes(q) ||
+    c.title.toLowerCase().includes(q)
+  );
+  showResult(found);
+}
+
+function showResult(c) {
+  const card = document.getElementById('resultCard');
+  const nf   = document.getElementById('notFound');
+  if (!c) {
+    card.className = 'result-card';
+    card.innerHTML = '';
+    nf.style.display = 'block';
+    return;
+  }
+  nf.style.display = 'none';
+  const charges  = c.charges || [];
+  const totalFine = charges.reduce((s,ch) => s + Number(ch.fine||0), 0);
+  const verd = c.verdict;
+
+  const statusMap = { Guilty:'guilty', Acquitted:'acquitted', Pending:'pending', Dismissed:'dismissed', Hearing:'hearing', Appeal:'appeal' };
+  const badgeHtml = `<span class="badge badge-${statusMap[c.status]||'pending'}">${c.status}</span>`;
+
+  card.className = 'result-card visible';
+  card.innerHTML = `
+    <div class="result-header">
+      <div class="flex-between">
+        <div>
+          <div class="result-case-num">Case No. ${c.caseNo} · ${c.caseType}</div>
+          <div class="result-title">${c.title}</div>
+          <div style="margin-top:0.6rem">${badgeHtml}</div>
+        </div>
+        <button class="print-btn" onclick="window.print()">🖨 Print</button>
+      </div>
+    </div>
+
+    <div class="result-sections">
+      <!-- Case Info -->
+      <div>
+        <h4>Case Information</h4>
+        <div class="info-grid" style="gap:1rem">
+          <div class="info-item">
+            <span class="info-label">Defendant</span>
+            <div class="info-val">${c.defendant}</div>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Court</span>
+            <div class="info-val">${c.court||'—'}</div>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Presiding Judge</span>
+            <div class="info-val">${c.judge||'—'}</div>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Filing Date</span>
+            <div class="info-val">${fmtDate(c.filingDate)}</div>
+          </div>
+          ${c.nextHearing && !verd ? `<div class="info-item">
+            <span class="info-label">Next Hearing</span>
+            <div class="info-val" style="color:var(--gold-dark);font-weight:600">${fmtDate(c.nextHearing)}</div>
+          </div>` : ''}
+        </div>
+        ${c.summary ? `<p style="font-size:0.75rem;line-height:1.9;color:var(--slate);margin-top:1rem;padding:1rem;background:var(--cream);border-left:3px solid var(--mist)">${c.summary}</p>` : ''}
+      </div>
+
+      <!-- Charges & Fines -->
+      ${charges.length ? `
+      <div>
+        <h4>Charges &amp; Penalties</h4>
+        ${charges.map(ch => `
+          <div class="penalty-row">
+            <span>${ch.desc} <span class="tag" style="margin-left:0.4rem">${ch.cat}</span></span>
+            <span class="penalty-amount">${ch.fine ? 'PKR ' + fmtMoney(Number(ch.fine)) : 'No Fine'}</span>
+          </div>`).join('')}
+        <div class="total-row">
+          <span>Total Fines Imposed</span>
+          <span class="total-amount">PKR ${fmtMoney(totalFine)}</span>
+        </div>
+      </div>` : ''}
+
+      <!-- Verdict -->
+      ${verd ? `
+      <div>
+        <h4>Verdict &amp; Sentence</h4>
+        <div class="verdict-box ${verd.verdict.toLowerCase()}" style="margin-bottom:0">
+          <div class="verdict-label-small">Verdict — ${fmtDate(verd.date)}</div>
+          <div class="verdict-big ${verd.verdict.toLowerCase()}">${verd.verdict.toUpperCase()}</div>
+          <div class="sentence-detail">
+            ${verd.sentence}<br>
+            ${verd.prison > 0 ? `<strong>Imprisonment:</strong> ${verd.prison} year(s)<br>` : ''}
+            ${verd.probation > 0 ? `<strong>Probation:</strong> ${verd.probation} month(s)<br>` : ''}
+            ${verd.remarks ? `<strong>Judge's Remarks:</strong> ${verd.remarks}` : ''}
+          </div>
+        </div>
+      </div>` : `
+      <div>
+        <h4>Verdict</h4>
+        <div class="status-pending-note">
+          This case is currently <strong>${c.status}</strong>. No verdict has been recorded yet.
+          ${c.nextHearing ? `<br>Next scheduled hearing: <strong>${fmtDate(c.nextHearing)}</strong>` : ''}
+          <br><br>Please attend all scheduled hearings and consult your legal counsel for updates.
+        </div>
+      </div>`}
+
+      <!-- Hearing History -->
+      ${(c.hearings||[]).length ? `
+      <div>
+        <h4>Hearing History</h4>
+        <div class="timeline">
+          ${[...(c.hearings||[])].reverse().map(h => `
+            <div class="tl-item">
+              <div class="tl-dot ${h.outcome==='Completed'?'completed':''}"></div>
+              <div class="tl-content">
+                <h4>${h.type}</h4>
+                <div class="tl-date">${fmtDate(h.date)}</div>
+                <p>${h.notes||'No details recorded.'}</p>
+                <p style="margin-top:0.3rem"><span class="tag">${h.outcome}</span>${h.next?' · Next: '+fmtDate(h.next):''}</p>
+              </div>
+            </div>`).join('')}
+        </div>
+      </div>` : ''}
+    </div>
+  `;
+}
+</script>
+</body>
+</html>
